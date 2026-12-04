@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Azure Pricing Calculator — Microsoft Fabric On-demand Prototype</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --font:"Segoe UI",SegoeUI,-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+    --blue:#0078d4;
+    --blue-dark:#005ea6;
+    --blue-pale:#eff6fc;
+    --green:#107c10;
+    --text:#1a1a1a;
+    --muted:#5e5e5e;
+    --border:#d1d1d1;
+    --border-dark:#8a8886;
+    --surface:#fff;
+    --canvas:#f7f7f7;
+    --danger:#a4262c;
+    --warning:#8a6d1d;
+    --shadow:0 2px 8px rgba(0,0,0,.12);
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--text);font:14px/1.45 var(--font)}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .prototype-banner{background:#fff4ce;border-bottom:1px solid #e8d494;color:#5c4b14;padding:8px 24px;text-align:center;font-size:12px}
+  .site-header{height:56px;background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;padding:0 30px;gap:22px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px}
+  .ms-mark{width:22px;height:22px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .ms-mark i:nth-child(1){background:#f25022}.ms-mark i:nth-child(2){background:#7fba00}
+  .ms-mark i:nth-child(3){background:#00a4ef}.ms-mark i:nth-child(4){background:#ffb900}
+  .site-nav{display:flex;gap:22px;color:#333;font-size:13px;flex:1}
+  .site-nav span{white-space:nowrap}
+  .search-button,.login-button{background:#fff;border:1px solid transparent;padding:8px 12px}
+  .login-button{border-color:#b3b3b3;min-width:94px}
+  .hero{background:#fff;padding:44px max(24px,calc((100vw - 1180px)/2));border-bottom:1px solid #e5e5e5}
+  .hero h1{font-size:42px;line-height:1.12;margin:0 0 12px;font-weight:600;letter-spacing:-.7px}
+  .hero p{font-size:18px;color:#4f4f4f;margin:0}
+  .tabs{background:#fff;border-bottom:1px solid #ddd;padding:0 max(24px,calc((100vw - 1180px)/2));display:flex;gap:32px}
+  .tab{padding:18px 2px 15px;border-bottom:3px solid transparent;font-weight:600}
+  .tab.active{color:var(--blue);border-color:var(--blue)}
+  .layout{max-width:1180px;margin:26px auto 80px;padding:0 24px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
+  .sidebar,.estimate-card{background:#fff;border:1px solid #e1e1e1}
+  .sidebar{position:sticky;top:18px}
+  .sidebar h2{font-size:16px;margin:0;padding:19px 20px 12px}
+  .side-search{margin:0 16px 14px;width:calc(100% - 32px);height:38px;border:1px solid var(--border-dark);padding:0 10px}
+  .product-item{display:flex;gap:12px;align-items:center;padding:15px 18px;border-left:4px solid var(--blue);background:#f3f8fc;font-weight:600}
+  .fabric-icon{width:35px;height:35px;border-radius:4px;background:linear-gradient(135deg,#7c3aed,#00a4ef);display:grid;place-items:center;color:#fff;font-weight:700}
+  .side-link{padding:13px 20px;border-top:1px solid #eee;color:#555}
+  .estimate-bar{background:#fff;box-shadow:var(--shadow);padding:18px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  .estimate-bar h2{font-size:23px;margin:0}
+  .estimate-totals{display:flex;gap:34px;align-items:center}
+  .estimate-total{display:flex;align-items:baseline;gap:8px}
+  .estimate-total strong{font-size:24px;font-weight:600}
+  .estimate-total span{color:var(--muted);font-size:12px}
+  .estimate-card{margin-top:16px}
+  .card-title{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e5e5;padding:17px 20px}
+  .card-title h2{font-size:18px;margin:0}
+  .card-title button{border:0;background:transparent;color:#555;font-size:18px}
+  .card-body{padding:22px 24px 28px}
+  .field{margin-bottom:20px}
+  .field label,.field-label{display:block;font-weight:600;margin-bottom:7px}
+  .field-hint{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+  select,input[type="number"]{height:40px;border:1px solid var(--border-dark);background:#fff;padding:0 10px;width:100%;border-radius:0}
+  select:focus,input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .region-row{display:grid;grid-template-columns:1fr 180px;gap:14px}
+  .section-heading{font-size:24px;margin:28px 0 5px}
+  .section-subtitle{color:var(--muted);margin:0 0 16px}
+  .billing-options{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);margin-top:14px}
+  .billing-option{position:relative;padding:16px 16px 18px;border-right:1px solid var(--border);min-height:120px;background:#fff}
+  .billing-option:last-child{border-right:0}
+  .billing-option.selected{background:var(--blue-pale);box-shadow:inset 0 0 0 2px var(--blue)}
+  .billing-option label{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;margin-bottom:8px;cursor:pointer}
+  .billing-option input{accent-color:var(--blue);width:18px;height:18px}
+  .billing-option p{color:var(--muted);font-size:12px;margin:0 0 0 27px}
+  .billing-option .tag{display:inline-block;margin:9px 0 0 27px;padding:2px 7px;background:#dff6dd;color:#0b6a0b;font-size:11px;font-weight:600}
+  .on-demand-panel{margin-top:24px;border-top:1px solid #ddd;padding-top:24px}
+  .panel-header{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
+  .panel-header h3{font-size:21px;margin:0 0 5px}
+  .panel-header p{margin:0;color:var(--muted)}
+  .learn-link{white-space:nowrap;margin-top:4px}
+  .selection-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .operations-toolbar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px}
+  .operations-toolbar h4{font-size:16px;margin:0}
+  .operation-limit{color:var(--muted);font-size:12px}
+  .operation-list{display:flex;flex-direction:column;gap:16px}
+  .operation-card{border:1px solid var(--border);background:#fff}
+  .operation-card-header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;background:#f7f7f7;border-bottom:1px solid #e1e1e1}
+  .operation-card-title{display:flex;align-items:center;gap:10px;font-weight:600}
+  .operation-number{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+  .remove-operation{border:0;background:transparent;color:var(--blue);font-weight:600;padding:5px 7px}
+  .remove-operation:hover{text-decoration:underline}
+  .remove-operation:disabled{color:#999;cursor:not-allowed;text-decoration:none}
+  .operation-card-body{padding:16px}
+  .operation-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .operation-card .field{margin-bottom:14px}
+  .mapping-summary{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;background:#f7f7f7;border:1px solid #e1e1e1;padding:12px 14px;margin-bottom:14px;color:var(--muted);font-size:12px}
+  .mapping-summary b{display:block;color:var(--text);font-size:13px;margin-top:3px;word-break:break-word}
+  .rate-fetch-status{margin:-5px 0 14px;color:var(--muted);font-size:12px}
+  .rate-fetch-status.error{color:var(--danger)}
+  .operation-calculation{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;border-top:1px solid #e5e5e5;padding-top:13px}
+  .operation-calculation span{color:var(--muted);font-size:12px}
+  .operation-calculation strong{font-size:19px}
+  .add-operation-row{display:flex;align-items:center;gap:14px;margin:17px 0 5px}
+  .add-operation{border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:600;padding:9px 15px}
+  .add-operation:hover{background:var(--blue-pale)}
+  .add-operation:disabled{border-color:#aaa;color:#888;background:#f5f5f5;cursor:not-allowed}
+  .consumption-row{display:grid;grid-template-columns:minmax(160px,1fr) 220px;gap:12px;align-items:start}
+  .input-unit{position:relative}
+  .input-unit::after{content:"CU hours";position:absolute;right:11px;top:10px;color:var(--muted);pointer-events:none}
+  .input-unit input{padding-right:76px;text-align:right;font-size:16px}
+  .formula{background:#f5f5f5;border-left:3px solid var(--blue);padding:11px 13px;color:#444;font-size:12px;margin:8px 0 22px}
+  .calculation-line{display:grid;grid-template-columns:minmax(180px,1.6fr) minmax(90px,.65fr) auto minmax(105px,.7fr) auto minmax(118px,.8fr);gap:13px;align-items:center;border-top:1px solid #ddd;border-bottom:1px solid #ddd;padding:19px 0}
+  .calculation-line .line-name{font-weight:600}
+  .calculation-line .line-detail{font-size:12px;color:var(--muted);margin-top:3px}
+  .math-symbol{font-size:24px;font-weight:600;color:#555}
+  .line-value{text-align:right;min-width:118px}
+  .line-value strong{font-size:21px}
+  .line-value span{display:block;color:var(--muted);font-size:11px}
+  .equals{color:var(--green)}
+  .cost-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#ddd;border:1px solid #ddd;margin-top:20px}
+  .summary-cell{background:#fff;padding:17px}
+  .summary-cell.featured{background:#f3f9f1}
+  .summary-cell span{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+  .summary-cell strong{font-size:22px;font-weight:600}
+  .summary-cell small{display:block;color:var(--muted);margin-top:4px}
+  .disclaimer{display:flex;gap:10px;background:#f5f5f5;padding:14px 16px;margin-top:20px;color:#555;font-size:12px}
+  .info-icon{flex:0 0 18px;width:18px;height:18px;border:1px solid #666;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:11px}
+  .hidden{display:none!important}
+  @media(max-width:850px){
+    .site-nav{display:none}.layout{grid-template-columns:1fr}.sidebar{display:none}
+    .billing-options,.cost-summary{grid-template-columns:1fr}.billing-option{border-right:0;border-bottom:1px solid var(--border)}
+    .selection-grid,.region-row,.consumption-row,.operation-fields,.mapping-summary{grid-template-columns:1fr}
+    .estimate-bar{position:static;align-items:flex-start}.estimate-totals{flex-direction:column;gap:5px;align-items:flex-start}
+    .calculation-line{grid-template-columns:1fr 1fr}.calculation-line .math-symbol{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="prototype-banner">Interactive concept prototype — pricing is retrieved from the public Azure Retail Prices API and isn't a quote.</div>
+<header class="site-header">
+  <div class="brand"><span class="ms-mark"><i></i><i></i><i></i><i></i></span><span>Azure</span></div>
+  <nav class="site-nav"><span>Explore</span><span>Products</span><span>Solutions</span><span>Pricing</span><span>Partners</span><span>Resources</span></nav>
+  <button class="search-button" aria-label="Search">⌕</button>
+  <button class="login-button">Log in</button>
+</header>
+<section class="hero">
+  <h1>Pricing calculator</h1>
+  <p>Estimate better. Build smarter. Decide faster.</p>
+</section>
+<nav class="tabs" aria-label="Calculator sections">
+  <div class="tab">Products</div>
+  <div class="tab active">Your estimates</div>
+  <div class="tab">Estimate templates</div>
+  <div class="tab">FAQs</div>
+</nav>
+
+<main class="layout">
+  <aside class="sidebar">
+    <h2>Your estimate</h2>
+    <input class="side-search" type="search" placeholder="Search your estimate" aria-label="Search estimate">
+    <div class="product-item"><span class="fabric-icon">F</span><span>Microsoft Fabric</span></div>
+    <div class="side-link">Add another product</div>
+  </aside>
+
+  <section>
+    <div class="estimate-bar">
+      <h2>Your Estimate⌄</h2>
+      <div class="estimate-totals">
+        <div class="estimate-total"><strong id="headerMonthly">—</strong><span>/ Estimated monthly cost</span></div>
+        <div class="estimate-total"><strong id="headerAnnual">—</strong><span>/ Estimated annual cost</span></div>
+      </div>
+    </div>
+
+    <article class="estimate-card">
+      <header class="card-title">
+        <h2>Microsoft Fabric</h2>
+        <button aria-label="Collapse Microsoft Fabric">⌃</button>
+      </header>
+      <div class="card-body">
+        <div class="region-row">
+          <div class="field">
+            <label for="region">Region</label>
+            <select id="region">
+              <option value="">Select a region</option>
+              <option value="australiacentral">Australia Central</option>
+              <option value="australiaeast">Australia East</option>
+              <option value="australiasoutheast">Australia Southeast</option>
+              <option value="brazilsouth">Brazil South</option>
+              <option value="canadacentral">Canada Central</option>
+              <option value="canadaeast">Canada East</option>
+              <option value="centralindia">Central India</option>
+              <option value="centralus">Central US</option>
+              <option value="eastasia">East Asia</option>
+              <option value="eastus">East US</option>
+              <option value="eastus2">East US 2</option>
+              <option value="francecentral">France Central</option>
+              <option value="germanywestcentral">Germany West Central</option>
+              <option value="japaneast">Japan East</option>
+              <option value="japanwest">Japan West</option>
+              <option value="koreacentral">Korea Central</option>
+              <option value="northcentralus">North Central US</option>
+              <option value="northeurope">North Europe</option>
+              <option value="norwayeast">Norway East</option>
+              <option value="southafricanorth">South Africa North</option>
+              <option value="southcentralus">South Central US</option>
+              <option value="southeastasia">Southeast Asia</option>
+              <option value="swedencentral">Sweden Central</option>
+              <option value="switzerlandnorth">Switzerland North</option>
+              <option value="uaenorth">UAE North</option>
+              <option value="uksouth">UK South</option>
+              <option value="ukwest">UK West</option>
+              <option value="westcentralus">West Central US</option>
+              <option value="westeurope">West Europe</option>
+              <option value="westus">West US</option>
+              <option value="westus2">West US 2</option>
+              <option value="westus3">West US 3</option>
+            </select>
+            <span class="field-hint">The selected region applies to every on-demand operation in this estimate.</span>
+          </div>
+          <div class="field">
+            <label for="currency">Currency</label>
+            <select id="currency">
+              <option value="USD">USD</option>
+              <option value="AUD">AUD</option>
+              <option value="CAD">CAD</option>
+              <option value="CHF">CHF</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+              <option value="INR">INR</option>
+              <option value="JPY">JPY</option>
+              <option value="KRW">KRW</option>
+            </select>
+            <span class="field-hint">The selected currency applies to the complete estimate.</span>
+          </div>
+        </div>
+
+        <h2 class="section-heading">Compute</h2>
+        <p class="section-subtitle">Choose how you want to pay for Microsoft Fabric compute.</p>
+
+        <h3 class="field-label">Billing model</h3>
+        <div class="billing-options" role="radiogroup" aria-label="Billing model">
+          <div class="billing-option" data-mode="payg">
+            <label><input type="radio" name="billingMode" value="payg">Pay as you go</label>
+            <p>Hourly F-SKU pricing with no upfront commitment.</p>
+          </div>
+          <div class="billing-option" data-mode="reservation">
+            <label><input type="radio" name="billingMode" value="reservation">Reservations</label>
+            <p>Commit to Fabric capacity for one or three years.</p>
+          </div>
+          <div class="billing-option selected" data-mode="ondemand">
+            <label><input type="radio" name="billingMode" value="ondemand" checked>On-demand</label>
+            <p>Pay separately for supported operations based on CU-hour consumption.</p>
+            <span class="tag">New estimate option</span>
+          </div>
+        </div>
+
+        <section id="onDemandPanel" class="on-demand-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Estimate on-demand consumption</h3>
+              <p>Select an operation and enter the CU hours you expect it to consume.</p>
+            </div>
+            <a class="learn-link" href="https://learn.microsoft.com/fabric/enterprise/on-demand-billing-meters-multipliers" target="_blank" rel="noreferrer">Learn about meters and multipliers ↗</a>
+          </div>
+
+          <div class="operations-toolbar">
+            <h4>Operations in this estimate</h4>
+            <span class="operation-limit" id="operationLimit">1 of 30 operations</span>
+          </div>
+
+          <div class="operation-list" id="operationList"></div>
+
+          <div class="add-operation-row">
+            <button type="button" class="add-operation" id="addOperation">＋ Add another operation</button>
+            <span class="field-hint" id="addOperationHint">Add up to 30 operations to one estimate.</span>
+          </div>
+
+          <div class="cost-summary">
+            <div class="summary-cell">
+              <span>Operations</span>
+              <strong id="operationTotal">1</strong>
+              <small>Included in this estimate</small>
+            </div>
+            <div class="summary-cell featured">
+              <span>Estimated monthly cost</span>
+              <strong id="monthlyTotal">—</strong>
+              <small>Average month uses 365 ÷ 12 days</small>
+            </div>
+            <div class="summary-cell">
+              <span>Estimated annual cost</span>
+              <strong id="annualTotal">—</strong>
+              <small>Estimated monthly cost × 12</small>
+            </div>
+          </div>
+
+          <div class="disclaimer">
+            <span class="info-icon">i</span>
+            <span>This estimate uses public retail pricing for the selected region and currency. Your invoice can differ because of agreement pricing, taxes, credits, price changes, rounding, and actual metered consumption. The on-demand meter rate already includes the displayed multiplier.</span>
+          </div>
+        </section>
+
+        <section id="otherModePanel" class="on-demand-panel hidden">
+          <div class="panel-header">
+            <div>
+              <h3 id="otherModeTitle">Pay as you go</h3>
+              <p>This prototype focuses on the proposed on-demand estimation experience. Select <b>On-demand</b> to continue.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </article>
+  </section>
+</main>
+
+<script>
+  const OPERATION_MAPPINGS = [{"category":"AI data transform","operation":"AI Function Evaluation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"AI data transform","operation":"AI Functions","meter":"Copilot and AI OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"AI Services","meter":"Copilot and AI OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Dataflow Gen2 Refresh","meter":"Dataflows Standard Compute OD On-Demand Usage CU","multiplier":1.2},{"category":"AI data transform","operation":"Dataflow Gen2 Run Queries","meter":"Dataflows Standard Compute OD On-Demand Usage CU","multiplier":1.2},{"category":"AI data transform","operation":"Jupyter Notebook Pipeline Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Jupyter Notebook Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Jupyter Notebook Scheduled Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook HC Pipeline Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook HC Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook Interactive Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook Pipeline Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook Scheduled Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Notebook VSCode Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Project Osmos","meter":"Copilot and AI OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Shortcut Transformations","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Spark Job Pipeline Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Spark Job Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Spark Job Scheduled Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"Spark Job VSCode Run","meter":"Spark Memory Optimized OD On-Demand Usage CU","multiplier":1},{"category":"AI data transform","operation":"SQL Endpoint Query","meter":"Data Warehouse OD On-Demand Usage CU","multiplier":1.3},{"category":"AI data transform","operation":"Warehouse Query","meter":"Data Warehouse OD On-Demand Usage CU","multiplier":1.3},{"category":"Application Development","operation":"GraphQL Query","meter":"API for GraphQL Query OD On-Demand Usage CU","multiplier":2},{"category":"Application Development","operation":"Query","meter":"API for GraphQL Query OD On-Demand Usage CU","multiplier":2},{"category":"Application Development","operation":"User Data Functions Execution","meter":"user data functions OD On-Demand Usage CU","multiplier":2},{"category":"Application Development","operation":"User Data Functions Portal Test","meter":"user data functions OD On-Demand Usage CU","multiplier":2},{"category":"Application Development","operation":"User Data Functions Static Storage Iterative Read","meter":"OneLake Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"Application Development","operation":"User Data Functions Static Storage Other Operations","meter":"OneLake Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"Application Development","operation":"User Data Functions Static Storage Read","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"Application Development","operation":"User Data Functions Static Storage Write","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"Copilot","operation":"Copilot In Fabric","meter":"Copilot and AI OD On-Demand Usage CU","multiplier":1},{"category":"Cosmos DB database","operation":"CapacityUsage","meter":"Cosmos Database in Microsoft Fabric OD On-Demand Usage CU","multiplier":2},{"category":"Cosmos DB database","operation":"Cosmos DB Capacity Usage","meter":"Cosmos Database in Microsoft Fabric OD On-Demand Usage CU","multiplier":2},{"category":"Data agents","operation":"AI Query","meter":"Copilot and AI OD On-Demand Usage CU","multiplier":1},{"category":"Data Factory","operation":"ActivityRun","meter":"Data Orchestration OD On-Demand Usage CU","multiplier":1},{"category":"Data Factory","operation":"ApacheAirflowJob Large","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"ApacheAirflowJob Large Extra Node","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"ApacheAirflowJob Small","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"ApacheAirflowJob Small Extra Node","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"Data movement - Incremental copy","meter":"Data Movement - Incremental copy OD On-Demand Usage CU","multiplier":1},{"category":"Data Factory","operation":"Data transformation - dbt job","meter":"dbt job OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Factory","operation":"Dataflow Gen2 Refresh","meter":"Dataflows Standard Compute OD On-Demand Usage CU","multiplier":1.2},{"category":"Data Factory","operation":"Dataflow Gen2 Run Queries","meter":"Dataflows Standard Compute OD On-Demand Usage CU","multiplier":1.2},{"category":"Data Factory","operation":"Dataflow Refresh","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Data Factory","operation":"Dataflows Gen2 Run Query API","meter":"Dataflows Standard Compute OD On-Demand Usage CU","multiplier":1.2},{"category":"Data Factory","operation":"DataMovement","meter":"Data Movement OD On-Demand Usage CU","multiplier":1},{"category":"Data Factory","operation":"DataWorkflow Large","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"DataWorkflow Large Extra Node","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"DataWorkflow Small","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"DataWorkflow Small Extra Node","meter":"Apache Airflow job OD On-Demand Usage CU","multiplier":1.5},{"category":"Data Factory","operation":"High Scale Dataflow Compute - Spark Query","meter":"High Scale Dataflow Compute - Spark OD On-Demand Usage CU","multiplier":1.2},{"category":"Data Factory","operation":"SQL Server Integration Services Uptime","meter":"SSIS in Fabric OD On-Demand Usage CU","multiplier":1},{"category":"VNet data gateway","operation":"VNet Data Gateway Uptime","meter":"VNet Data Gateway OD On-Demand Usage CU","multiplier":1.5},{"category":"Mirroring","operation":"Mirror Replication Premium","meter":"Data Movement - Incremental copy OD On-Demand Usage CU","multiplier":1},{"category":"Data Science","operation":"Investigation agent reasoning","meter":"Operations Agents Autonomous Reasoning OD On-Demand Usage CU","multiplier":1},{"category":"Data Science","operation":"Model Endpoint","meter":"ML Model Endpoint OD On-Demand Usage CU","multiplier":1},{"category":"Data Warehouse","operation":"SQL Endpoint Query","meter":"Data Warehouse OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Warehouse","operation":"SQL Endpoint Query (Accelerated)","meter":"Data Warehouse Accelerated OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Warehouse","operation":"Warehouse Query","meter":"Data Warehouse OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Warehouse","operation":"Warehouse Query (Accelerated)","meter":"Data Warehouse Accelerated OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Warehouse","operation":"Warehouse Snapshot Query","meter":"Data Warehouse OD On-Demand Usage CU","multiplier":1.3},{"category":"Data Warehouse","operation":"Warehouse Snapshot Query (Accelerated)","meter":"Data Warehouse Accelerated OD On-Demand Usage CU","multiplier":1.3},{"category":"Fabric IQ","operation":"Background Job","meter":"Fabric Planning - Automated Jobs OD On-Demand Usage CU","multiplier":1.5},{"category":"Fabric IQ","operation":"Graph General Operations","meter":"Graph data management OD On-Demand Usage CU","multiplier":3},{"category":"Fabric IQ","operation":"Graph Ingestion Operations","meter":"Graph data management OD On-Demand Usage CU","multiplier":3},{"category":"Fabric IQ","operation":"Graph Serving Operations","meter":"Graph data management OD On-Demand Usage CU","multiplier":3},{"category":"Fabric IQ","operation":"Ontology AI","meter":"Ontology AI OD On-Demand Usage CU","multiplier":1},{"category":"Fabric IQ","operation":"Ontology AI Reasoning","meter":"Ontology AI OD On-Demand Usage CU","multiplier":1},{"category":"Fabric IQ","operation":"Ontology Discovery","meter":"Ontology Discovery OD On-Demand Usage CU","multiplier":3},{"category":"Fabric IQ","operation":"Ontology Modeling","meter":"Ontology Modeling OD On-Demand Usage CU","multiplier":3},{"category":"Fabric IQ","operation":"Planner Session","meter":"Fabric Planning - Planner Sessions OD On-Demand Usage CU","multiplier":1.5},{"category":"Fabric IQ","operation":"Stakeholder Session","meter":"Fabric Planning - Stakeholder Sessions OD On-Demand Usage CU","multiplier":1.5},{"category":"Fabric IQ","operation":"Viewer Session","meter":"Fabric Planning - Viewer Sessions OD On-Demand Usage CU","multiplier":1.5},{"category":"OneLake","operation":"OneLake BCDR Data Retrieval Cold","meter":"OneLake Data Retrieval Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Data Retrieval Cool","meter":"OneLake Data Retrieval Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Diagnostics Event Operation","meter":"OneLake BCDR Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Diagnostics Event Operation Cold","meter":"OneLake BCDR Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Diagnostics Event Operation Cool","meter":"OneLake BCDR Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read Hot","meter":"OneLake BCDR Iterative Read Operation Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read Operations Cold","meter":"OneLake BCDR Iterative Read Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read Operations Cool","meter":"OneLake BCDR Iterative Read Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Proxy","meter":"OneLake BCDR Iterative Read Operation Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Proxy Preview","meter":"OneLake BCDR Iterative Read Operation Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Proxy Public","meter":"OneLake BCDR Iterative Read Operation Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Redirect","meter":"OneLake BCDR Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Redirect Preview","meter":"OneLake BCDR Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Read via Redirect Public","meter":"OneLake BCDR Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write Hot","meter":"OneLake BCDR Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write Operations Cold","meter":"OneLake BCDR Iterative Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write Operations Cool","meter":"OneLake BCDR Iterative Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Proxy","meter":"OneLake BCDR Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Proxy Preview","meter":"OneLake BCDR Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Proxy Public","meter":"OneLake BCDR Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Redirect","meter":"OneLake BCDR Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Redirect Preview","meter":"OneLake BCDR Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Iterative Write via Redirect Public","meter":"OneLake BCDR Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations","meter":"OneLake BCDR Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Cold","meter":"OneLake BCDR Other Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Cool","meter":"OneLake BCDR Other Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Hot","meter":"OneLake BCDR Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Preview","meter":"OneLake BCDR Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Public","meter":"OneLake BCDR Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Via Redirect","meter":"OneLake BCDR Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Via Redirect Preview","meter":"OneLake BCDR Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Other Operations Via Redirect Public","meter":"OneLake BCDR Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read Hot","meter":"OneLake BCDR Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read Operations Cold","meter":"OneLake BCDR Read Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read Operations Cool","meter":"OneLake BCDR Read Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Proxy","meter":"OneLake BCDR Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Proxy Preview","meter":"OneLake BCDR Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Proxy Public","meter":"OneLake BCDR Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Redirect","meter":"OneLake BCDR Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Redirect Preview","meter":"OneLake BCDR Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Read via Redirect Public","meter":"OneLake BCDR Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write Hot","meter":"OneLake BCDR Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write Operations Cold","meter":"OneLake BCDR Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write Operations Cool","meter":"OneLake BCDR Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Proxy","meter":"OneLake BCDR Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Proxy Preview","meter":"OneLake BCDR Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Proxy Public","meter":"OneLake BCDR Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Redirect","meter":"OneLake BCDR Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Redirect Preview","meter":"OneLake BCDR Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake BCDR Write via Redirect Public","meter":"OneLake BCDR Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Data Retrieval Cold","meter":"OneLake Data Retrieval Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Data Retrieval Cool","meter":"OneLake Data Retrieval Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Diagnostics Data Transfer","meter":"OneLake diagnostics OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Diagnostics Event Operation","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Diagnostics Event Operation Cold","meter":"OneLake Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Diagnostics Event Operation Cool","meter":"OneLake Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read Hot","meter":"OneLake Iterative Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read Operations Cold","meter":"OneLake Iterative Read Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read Operations Cool","meter":"OneLake Iterative Read Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Proxy","meter":"OneLake Iterative Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Proxy Preview","meter":"OneLake Iterative Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Proxy Public","meter":"OneLake Iterative Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Redirect","meter":"OneLake Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Redirect Preview","meter":"OneLake Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Read via Redirect Public","meter":"OneLake Iterative Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write Hot","meter":"OneLake Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write Operations Cold","meter":"OneLake Iterative Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write Operations Cool","meter":"OneLake Iterative Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Proxy","meter":"OneLake Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Proxy Preview","meter":"OneLake Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Proxy Public","meter":"OneLake Iterative Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Redirect","meter":"OneLake Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Redirect Preview","meter":"OneLake Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Iterative Write via Redirect Public","meter":"OneLake Iterative Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations","meter":"OneLake Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Cold","meter":"OneLake Other Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Cool","meter":"OneLake Other Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Hot","meter":"OneLake Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Preview","meter":"OneLake Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Public","meter":"OneLake Other Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Via Redirect","meter":"OneLake Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Via Redirect Preview","meter":"OneLake Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Other Operations Via Redirect Public","meter":"OneLake Other Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read Hot","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read Operations Cold","meter":"OneLake Read Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read Operations Cool","meter":"OneLake Read Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Proxy","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Proxy Preview","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Proxy Public","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Redirect","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Redirect Preview","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Read via Redirect Public","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Security RLS","meter":"OneLake Security OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Proxy","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Proxy Preview","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Proxy Public","meter":"OneLake Read Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Redirect","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Redirect Preview","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Read via Redirect Public","meter":"OneLake Read Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Proxy","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Proxy Preview","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Proxy Public","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Redirect","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Redirect Preview","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Shortcut Write via Redirect Public","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Table Preview via API","meter":"OneLake Table Read via API OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Table Read via API","meter":"OneLake Table Read via API OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write Hot","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write Operations Cold","meter":"OneLake Write Operations Cold OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write Operations Cool","meter":"OneLake Write Operations Cool OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Proxy","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Proxy Preview","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Proxy Public","meter":"OneLake Write Operations Hot OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Redirect","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Redirect Preview","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"OneLake","operation":"OneLake Write via Redirect Public","meter":"OneLake Write Operations OD On-Demand Usage CU","multiplier":1},{"category":"Power BI Core Services","operation":"Full Report Email Subscription","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Core Services","operation":"InteractiveExport","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Core Services","operation":"ProcessParameter","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Core Services","operation":"PublicApiExport","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Core Services","operation":"Render","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Core Services","operation":"SubscriptionExport","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"AI Function Evaluation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"Dataset On-Demand Refresh","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"Dataset Scheduled Refresh","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"Query","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"VNet Data Gateway","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"Web Modeling Read Operation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"Web Modeling Write Operation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"XMLA Read Operation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Power BI Semantic Models","operation":"XMLA Write Operation","meter":"Power BI OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence - Eventhouse","operation":"EventHouse UpTime","meter":"Eventhouse OD On-Demand Usage CU","multiplier":1.36},{"category":"Real-Time Intelligence - Eventhouse","operation":"KustoUpTime","meter":"Eventhouse OD On-Demand Usage CU","multiplier":1.36},{"category":"Real-Time Intelligence","operation":"Anomaly Detection Run Queries","meter":"Anomaly Detector Queries OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Event Computations","meter":"Activator - Event Analytics OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Event Ingestion","meter":"RTI Event Operations OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Event Listener","meter":"RTI Event Listener and Alert OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Event Operations","meter":"RTI Event Operations OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Eventstream Connector Per vCore-hour","meter":"Eventstream Connector OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Eventstream Custom Connector Per vCore-hour","meter":"Eventstream Custom Connector OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Eventstream Data Traffic Per GB","meter":"Eventstream Data Traffic OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Eventstream Per Hour","meter":"Eventstream Flat OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Eventstream Processor Per Hour","meter":"Eventstream Processor OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Investigation agent reasoning","meter":"Operations Agents Autonomous Reasoning OD On-Demand Usage CU","multiplier":1},{"category":"Real-Time Intelligence","operation":"MapProcessing","meter":"Map processing OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"MapsCreateTileset","meter":"Map processing OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"MapServices","meter":"Map services OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"MapsTiles","meter":"Map services OD On-Demand Usage CU","multiplier":3},{"category":"Real-Time Intelligence","operation":"Operations Agent Autonomous Reasoning","meter":"Operations Agents Autonomous Reasoning OD On-Demand Usage CU","multiplier":1},{"category":"Real-Time Intelligence","operation":"Operations Agent Compute","meter":"Operations Agents Compute OD On-Demand Usage CU","multiplier":1},{"category":"Real-Time Intelligence","operation":"Rule Uptime Per Hour","meter":"RTI Event Listener and Alert OD On-Demand Usage CU","multiplier":3},{"category":"SQL Database","operation":"Sql Uptime","meter":"SQL database in Microsoft Fabric OD On-Demand Usage CU","multiplier":2},{"category":"SQL Database","operation":"Sql Usage","meter":"SQL database in Microsoft Fabric OD On-Demand Usage CU","multiplier":2}];
+</script>
+<script>
+  const MAX_OPERATIONS = 30;
+  const state = { operations: [], nextId: 1, rateCache: new Map() };
+  const els = {
+    region: document.getElementById("region"),
+    currency: document.getElementById("currency"),
+    operationList: document.getElementById("operationList"),
+    operationLimit: document.getElementById("operationLimit"),
+    operationTotal: document.getElementById("operationTotal"),
+    addOperation: document.getElementById("addOperation"),
+    addOperationHint: document.getElementById("addOperationHint"),
+    monthlyTotal: document.getElementById("monthlyTotal"),
+    annualTotal: document.getElementById("annualTotal"),
+    headerMonthly: document.getElementById("headerMonthly"),
+    headerAnnual: document.getElementById("headerAnnual"),
+    onDemandPanel: document.getElementById("onDemandPanel"),
+    otherModePanel: document.getElementById("otherModePanel"),
+    otherModeTitle: document.getElementById("otherModeTitle")
+  };
+
+  const categories = [...new Set(OPERATION_MAPPINGS.map(item => item.category))].sort((a,b) => a.localeCompare(b));
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));
+  }
+
+  function formatCurrency(value) {
+    if (!Number.isFinite(value)) return "—";
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: els.currency.value,
+      minimumFractionDigits: value < 1 ? 4 : 2,
+      maximumFractionDigits: value < 1 ? 4 : 2
+    }).format(value);
+  }
+
+  function getMapping(item) {
+    return OPERATION_MAPPINGS.find(mapping => mapping.category === item.category && mapping.operation === item.operation);
+  }
+
+  function operationsForCategory(category) {
+    return OPERATION_MAPPINGS.filter(item => item.category === category);
+  }
+
+  function normalizedConsumption(amount, period) {
+    if (period === "day") return { monthly: amount * 365 / 12, annual: amount * 365 };
+    if (period === "year") return { monthly: amount / 12, annual: amount };
+    return { monthly: amount, annual: amount * 12 };
+  }
+
+  function operationEstimate(item) {
+    const amount = Number(item.consumption);
+    if (!Number.isFinite(item.rate) || !Number.isFinite(amount) || amount < 0 || item.consumption === "") {
+      return null;
+    }
+    const usage = normalizedConsumption(amount, item.period);
+    return {
+      monthlyUsage: usage.monthly,
+      monthlyCost: usage.monthly * item.rate,
+      annualCost: usage.annual * item.rate
+    };
+  }
+
+  function addOperation() {
+    if (state.operations.length >= MAX_OPERATIONS) return;
+    const id = state.nextId++;
+    state.operations.push({
+      id,
+      category: "Data Warehouse",
+      operation: "Warehouse Query",
+      consumption: "",
+      period: "day",
+      rate: null,
+      rateStatus: "idle",
+      rateMessage: "Choose a region to retrieve the current retail rate for this meter.",
+      effectiveDate: "",
+      requestId: 0
+    });
+    renderOperations();
+    fetchRateForOperation(id);
+    requestAnimationFrame(() => document.querySelector(`[data-operation-id="${id}"]`)?.scrollIntoView({behavior:"smooth",block:"nearest"}));
+  }
+
+  function removeOperation(id) {
+    if (state.operations.length === 1) return;
+    state.operations = state.operations.filter(item => item.id !== id);
+    renderOperations();
+  }
+
+  function renderOperations() {
+    els.operationList.innerHTML = state.operations.map((item,index) => {
+      const mappings = operationsForCategory(item.category);
+      const mapping = getMapping(item);
+      const estimate = operationEstimate(item);
+      const categoryOptions = categories.map(category => `<option value="${escapeHtml(category)}"${category === item.category ? " selected" : ""}>${escapeHtml(category)}</option>`).join("");
+      const operationOptions = mappings.map(candidate => `<option value="${escapeHtml(candidate.operation)}"${candidate.operation === item.operation ? " selected" : ""}>${escapeHtml(candidate.operation)}</option>`).join("");
+      const periodOptions = [
+        ["day","CU hours per day"],
+        ["month","CU hours per month"],
+        ["year","CU hours per year"]
+      ].map(([value,label]) => `<option value="${value}"${item.period === value ? " selected" : ""}>${label}</option>`).join("");
+      const monthlyUsage = estimate ? estimate.monthlyUsage.toLocaleString(undefined,{maximumFractionDigits:2}) : "—";
+      const monthlyCost = estimate ? formatCurrency(estimate.monthlyCost) : "—";
+      const rateStatus = item.rateStatus === "loading"
+        ? '<div class="rate-fetch-status">Retrieving the regional rate used for this calculation...</div>'
+        : item.rateStatus === "error"
+          ? `<div class="rate-fetch-status error">${escapeHtml(item.rateMessage)}</div>`
+          : "";
+      return `
+        <article class="operation-card" data-operation-id="${item.id}">
+          <header class="operation-card-header">
+            <div class="operation-card-title"><span class="operation-number">${index + 1}</span><span>${escapeHtml(item.operation)}</span></div>
+            <button type="button" class="remove-operation" data-action="remove"${state.operations.length === 1 ? " disabled" : ""}>Remove</button>
+          </header>
+          <div class="operation-card-body">
+            <div class="operation-fields">
+              <div class="field">
+                <label for="category-${item.id}">Billing category</label>
+                <select id="category-${item.id}" data-field="category">${categoryOptions}</select>
+                <span class="field-hint">Billing categories group related operations.</span>
+              </div>
+              <div class="field">
+                <label for="operation-${item.id}">Operation</label>
+                <select id="operation-${item.id}" data-field="operation">${operationOptions}</select>
+                <span class="field-hint">${mappings.length} operation${mappings.length === 1 ? "" : "s"} available in this category.</span>
+              </div>
+            </div>
+            <div class="mapping-summary">
+              <div>Azure billing meter<b>${escapeHtml(mapping?.meter || "—")}</b></div>
+              <div>PAYG multiplier<b>${mapping ? `${mapping.multiplier}×` : "—"}</b></div>
+            </div>
+            ${rateStatus}
+            <div class="field">
+              <label for="consumption-${item.id}">Expected consumption</label>
+              <div class="consumption-row">
+                <div class="input-unit"><input id="consumption-${item.id}" data-field="consumption" type="number" min="0" step="0.1" value="${escapeHtml(item.consumption)}" placeholder="Enter CU hours"></div>
+                <select data-field="period" aria-label="Consumption period for operation ${index + 1}">${periodOptions}</select>
+              </div>
+              <span class="field-hint">Use historical consumption from the Capacity Metrics app's On-demand Compute page, or enter expected usage.</span>
+            </div>
+            <div class="operation-calculation">
+              <span>Monthly equivalent: <b>${monthlyUsage} CU hours</b></span>
+              <div><span>Estimated monthly cost</span><br><strong data-line-total>${monthlyCost}</strong></div>
+            </div>
+          </div>
+        </article>`;
+    }).join("");
+
+    const count = state.operations.length;
+    els.operationLimit.textContent = `${count} of ${MAX_OPERATIONS} operations`;
+    els.operationTotal.textContent = count;
+    els.addOperation.disabled = count >= MAX_OPERATIONS;
+    els.addOperationHint.textContent = count >= MAX_OPERATIONS
+      ? "Maximum of 30 operations reached."
+      : `You can add ${MAX_OPERATIONS - count} more operation${MAX_OPERATIONS - count === 1 ? "" : "s"}.`;
+    calculateTotals();
+  }
+
+  function calculateTotals() {
+    const estimates = state.operations.map(operationEstimate).filter(Boolean);
+    if (!estimates.length) {
+      els.monthlyTotal.textContent = "—";
+      els.annualTotal.textContent = "—";
+      els.headerMonthly.textContent = "—";
+      els.headerAnnual.textContent = "—";
+      return;
+    }
+    const monthly = estimates.reduce((total,item) => total + item.monthlyCost,0);
+    const annual = estimates.reduce((total,item) => total + item.annualCost,0);
+    els.monthlyTotal.textContent = formatCurrency(monthly);
+    els.annualTotal.textContent = formatCurrency(annual);
+    els.headerMonthly.textContent = formatCurrency(monthly);
+    els.headerAnnual.textContent = formatCurrency(annual);
+  }
+
+  function updateOperationCalculation(item) {
+    const card = els.operationList.querySelector(`[data-operation-id="${item.id}"]`);
+    if (!card) return;
+    const estimate = operationEstimate(item);
+    const summary = card.querySelector(".operation-calculation span");
+    const total = card.querySelector("[data-line-total]");
+    summary.innerHTML = estimate
+      ? `Monthly equivalent: <b>${estimate.monthlyUsage.toLocaleString(undefined,{maximumFractionDigits:2})} CU hours</b>`
+      : "Monthly equivalent: <b>— CU hours</b>";
+    total.textContent = estimate ? formatCurrency(estimate.monthlyCost) : "—";
+    calculateTotals();
+  }
+
+  function rateCacheKey(mapping) {
+    return [els.region.value,els.currency.value,mapping.meter].join("|");
+  }
+
+  async function retrieveRate(mapping) {
+    const key = rateCacheKey(mapping);
+    if (state.rateCache.has(key)) return state.rateCache.get(key);
+    const request = (async () => {
+      const filter = [
+        "serviceName eq 'Microsoft Fabric'",
+        `armRegionName eq '${els.region.value}'`,
+        `meterName eq '${mapping.meter.replace(/'/g, "''")}'`,
+        "priceType eq 'Consumption'"
+      ].join(" and ");
+      const url = `https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&currencyCode='${encodeURIComponent(els.currency.value)}'&$filter=${encodeURIComponent(filter)}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Azure pricing request returned ${response.status}.`);
+      const data = await response.json();
+      const items = (data.Items || [])
+        .filter(item => !item.reservationTerm && Number.isFinite(Number(item.retailPrice)))
+        .sort((a,b) => new Date(b.effectiveStartDate) - new Date(a.effectiveStartDate));
+      if (!items.length) throw new Error("No public retail rate was returned for this meter in the selected region.");
+      return items[0];
+    })();
+    state.rateCache.set(key,request);
+    try {
+      return await request;
+    } catch (error) {
+      state.rateCache.delete(key);
+      throw error;
+    }
+  }
+
+  async function fetchRateForOperation(id) {
+    const item = state.operations.find(candidate => candidate.id === id);
+    const mapping = item && getMapping(item);
+    if (!item || !mapping) return;
+    const requestId = ++item.requestId;
+    item.rate = null;
+    if (!els.region.value) {
+      item.rateStatus = "idle";
+      item.rateMessage = "Choose a region to retrieve the current retail rate for this meter.";
+      renderOperations();
+      return;
+    }
+    item.rateStatus = "loading";
+    item.rateMessage = "Retrieving the current public retail rate from Azure...";
+    renderOperations();
+    try {
+      const price = await retrieveRate(mapping);
+      if (requestId !== item.requestId) return;
+      item.rate = Number(price.retailPrice);
+      item.rateStatus = "ready";
+      const effectiveDate = price.effectiveStartDate ? new Date(price.effectiveStartDate).toLocaleDateString() : "current";
+      item.rateMessage = `Public retail price · effective ${effectiveDate} · ${price.currencyCode || els.currency.value}`;
+    } catch (error) {
+      if (requestId !== item.requestId) return;
+      item.rate = null;
+      item.rateStatus = "error";
+      item.rateMessage = error.message;
+    }
+    renderOperations();
+  }
+
+  function refreshAllRates() {
+    state.rateCache.clear();
+    state.operations.forEach(item => {
+      item.rate = null;
+      item.rateStatus = "idle";
+      item.rateMessage = els.region.value
+        ? "Retrieving the current public retail rate from Azure..."
+        : "Choose a region to retrieve the current retail rate for this meter.";
+    });
+    renderOperations();
+    state.operations.forEach(item => fetchRateForOperation(item.id));
+  }
+
+  els.operationList.addEventListener("change", event => {
+    const card = event.target.closest("[data-operation-id]");
+    const item = card && state.operations.find(candidate => candidate.id === Number(card.dataset.operationId));
+    if (!item) return;
+    if (event.target.dataset.field === "category") {
+      item.category = event.target.value;
+      item.operation = operationsForCategory(item.category)[0].operation;
+      item.rate = null;
+      renderOperations();
+      fetchRateForOperation(item.id);
+    } else if (event.target.dataset.field === "operation") {
+      item.operation = event.target.value;
+      item.rate = null;
+      renderOperations();
+      fetchRateForOperation(item.id);
+    } else if (event.target.dataset.field === "period") {
+      item.period = event.target.value;
+      updateOperationCalculation(item);
+    }
+  });
+
+  els.operationList.addEventListener("input", event => {
+    if (event.target.dataset.field !== "consumption") return;
+    const card = event.target.closest("[data-operation-id]");
+    const item = card && state.operations.find(candidate => candidate.id === Number(card.dataset.operationId));
+    if (!item) return;
+    item.consumption = event.target.value;
+    updateOperationCalculation(item);
+  });
+
+  els.operationList.addEventListener("click", event => {
+    if (event.target.dataset.action !== "remove") return;
+    const card = event.target.closest("[data-operation-id]");
+    if (card) removeOperation(Number(card.dataset.operationId));
+  });
+
+  document.querySelectorAll('input[name="billingMode"]').forEach(radio => {
+    radio.addEventListener("change", event => {
+      document.querySelectorAll(".billing-option").forEach(option => option.classList.toggle("selected", option.dataset.mode === event.target.value));
+      const isOnDemand = event.target.value === "ondemand";
+      els.onDemandPanel.classList.toggle("hidden", !isOnDemand);
+      els.otherModePanel.classList.toggle("hidden", isOnDemand);
+      if (!isOnDemand) {
+        els.otherModeTitle.textContent = event.target.value === "payg" ? "Pay as you go" : "Reservations";
+      }
+    });
+  });
+
+  els.addOperation.addEventListener("click", addOperation);
+  els.region.addEventListener("change", refreshAllRates);
+  els.currency.addEventListener("change", refreshAllRates);
+
+  addOperation();
+</script>
+</body>
+</html>
