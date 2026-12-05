@@ -529,12 +529,15 @@
     const request = (async () => {
       if (location.protocol !== "file:") {
         const catalog = await loadHostedCatalog();
-        const price = catalog.rates[key];
+        const regionIndex = catalog.regions.indexOf(els.region.value);
+        const currencyIndex = catalog.currencies.indexOf(els.currency.value);
+        const meterIndex = catalog.meters.indexOf(mapping.meter);
+        const price = catalog.rates[`${regionIndex}|${currencyIndex}|${meterIndex}`];
         if (!price) throw new Error("No public retail rate was found in the hosted pricing catalog for this meter and region.");
         return {
-          retailPrice: price.rate,
-          effectiveStartDate: price.effectiveStartDate,
-          currencyCode: price.currencyCode
+          retailPrice: price[0],
+          effectiveStartDate: catalog.effectiveDates[price[1]],
+          currencyCode: els.currency.value
         };
       }
       const filter = [
