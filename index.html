@@ -323,7 +323,7 @@
 </script>
 <script>
   const MAX_OPERATIONS = 30;
-  const state = { operations: [], nextId: 1, rateCache: new Map() };
+  const state = { operations: [], nextId: 1, rateCache: new Map(), catalogPromise: null };
   const els = {
     region: document.getElementById("region"),
     currency: document.getElementById("currency"),
@@ -513,10 +513,30 @@
     return [els.region.value,els.currency.value,mapping.meter].join("|");
   }
 
+  async function loadHostedCatalog() {
+    if (!state.catalogPromise) {
+      state.catalogPromise = fetch("prices.json",{cache:"no-store"}).then(response => {
+        if (!response.ok) throw new Error(`Hosted pricing catalog returned ${response.status}.`);
+        return response.json();
+      });
+    }
+    return state.catalogPromise;
+  }
+
   async function retrieveRate(mapping) {
     const key = rateCacheKey(mapping);
     if (state.rateCache.has(key)) return state.rateCache.get(key);
     const request = (async () => {
+      if (location.protocol !== "file:") {
+        const catalog = await loadHostedCatalog();
+        const price = catalog.rates[key];
+        if (!price) throw new Error("No public retail rate was found in the hosted pricing catalog for this meter and region.");
+        return {
+          retailPrice: price.rate,
+          effectiveStartDate: price.effectiveStartDate,
+          currencyCode: price.currencyCode
+        };
+      }
       const filter = [
         "serviceName eq 'Microsoft Fabric'",
         `armRegionName eq '${els.region.value}'`,
